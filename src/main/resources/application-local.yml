@@ -1,0 +1,9 @@
+spring:
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.example.springbootproject: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    liquibase: INFO

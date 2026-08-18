@@ -1,0 +1,40 @@
+# รวม changeset ทั้งหมดไว้ที่นี่ที่เดียว เพิ่มอันใหม่ต่อท้ายไฟล์
+#
+# กฎเดียวที่ห้ามผิด: changeset ที่ apply ลง environment ไปแล้ว ห้ามแก้เนื้อใน
+# เพราะ Liquibase เทียบ checksum แล้วจะ fail ตอน startup — ถ้าต้องเปลี่ยน
+# ให้เพิ่ม changeset ใหม่ต่อท้าย (modifyDataType, addColumn, dropColumn ฯลฯ)
+#
+# id ห้ามซ้ำกันในไฟล์เดียวกัน ใช้เลขเรียงไปเรื่อย ๆ
+#
+# ตัวอย่าง:
+#
+#   - changeSet:
+#       id: 001-create-customer
+#       author: your.name
+#       changes:
+#         - createTable:
+#             tableName: customer
+#             columns:
+#               - column:
+#                   name: id
+#                   type: bigint
+#                   autoIncrement: true
+#                   constraints:
+#                     primaryKey: true
+#                     primaryKeyName: pk_customer
+#                     nullable: false
+#               - column:
+#                   name: email
+#                   type: nvarchar(255)
+#                   constraints:
+#                     nullable: false
+#                     unique: true
+#               - column:
+#                   name: created_at
+#                   # Hibernate map Instant -> TIMESTAMP_UTC = datetimeoffset บน SQL Server
+#                   # ใส่ datetime2 จะโดน ddl-auto: validate ตีตกตอน startup
+#                   type: datetimeoffset(6)
+#                   constraints:
+#                     nullable: false
+
+databaseChangeLog: []
