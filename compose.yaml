@@ -29,6 +29,58 @@ services:
       retries: 12
       start_period: 40s
 
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      # KRaft: broker กับ controller อยู่ใน process เดียว ไม่ต้องมี ZooKeeper
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      #
+      # มี 2 listener เพราะชื่อ host ที่ client ใช้ต่างกันตามที่มันรันอยู่:
+      #   HOST     -> localhost:9092  สำหรับแอปที่รันบนเครื่อง (IDE, mvnw, CLI)
+      #   INTERNAL -> kafka:19092     สำหรับ container ด้วยกันเองใน network เดียว
+      # Kafka จะตอบ client ว่า "ติดต่อฉันที่ address นี้" ตาม advertised listener
+      # ถ้าตั้งผิด client จะ connect ครั้งแรกติด แล้วพังตอนส่งจริง
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,HOST:PLAINTEXT,INTERNAL:PLAINTEXT"
+      KAFKA_LISTENERS: "HOST://0.0.0.0:9092,INTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093"
+      KAFKA_ADVERTISED_LISTENERS: "HOST://localhost:9092,INTERNAL://kafka:19092"
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      #
+      # ค่า default ของ Kafka ตั้งมาสำหรับ cluster หลายเครื่อง เครื่องเดียวต้องลดเป็น 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # ปกติ Kafka รอ 3 วิเผื่อ consumer อื่นเข้ากลุ่ม — ตอน dev ไม่ต้องรอ
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # topic ที่ถูกสร้างอัตโนมัติจะได้ 3 partition จะได้เห็นการกระจาย key
+      KAFKA_NUM_PARTITIONS: 3
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   app:
     profiles: ["full"]
     build: .
@@ -38,9 +90,18 @@ services:
       DB_URL: "jdbc:sqlserver://mssql:1433;databaseName=appdb;encrypt=true;trustServerCertificate=true"
       DB_USERNAME: sa
       DB_PASSWORD: "Str0ng!Passw0rd"
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:19092"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
     depends_on:
       mssql:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:
   mssql-data:
+  kafka-data:
+  redis-data:
