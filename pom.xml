@@ -20,11 +20,8 @@
     <properties>
         <java.version>21</java.version>
         <springdoc.version>2.8.9</springdoc.version>
-        <!-- override เวอร์ชันที่ Spring Boot จัดการให้ (1.21.3) เพราะ docker-java ในตัวนั้น
-             คุย Docker API 1.32 ซึ่ง Docker Engine 29 ไม่รองรับแล้ว (MinAPIVersion 1.40) -->
+        <modelmapper.version>3.2.2</modelmapper.version>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <!-- spring-boot-starter-parent ไม่ได้ manage plugin ตัวนี้ ถ้าไม่ pin
-             Maven จะหยิบเวอร์ชันล่าสุดจาก repo ทำให้ build ไม่ reproducible -->
         <jacoco.version>0.8.15</jacoco.version>
     </properties>
 
@@ -61,6 +58,12 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>${modelmapper.version}</version>
         </dependency>
 
         <dependency>
@@ -133,7 +136,6 @@
                 </executions>
                 <configuration>
                     <excludes>
-                        <!-- คลาส main กับ config ไม่มี logic ให้เทสต์ นับรวมแล้วบิดตัวเลขเปล่า ๆ -->
                         <exclude>**/SpringBootProjectApplication.class</exclude>
                         <exclude>**/config/**</exclude>
                     </excludes>
