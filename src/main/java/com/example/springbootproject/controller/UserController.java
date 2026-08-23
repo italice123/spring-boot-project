@@ -49,7 +49,7 @@ public class UserController {
         try {
             return new ResponseEntity<>(userService.findUserById(id), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Cannot get user by id", e);
         }
@@ -71,7 +71,7 @@ public class UserController {
         try {
             return new ResponseEntity<>(userService.putUser(id, request), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Put User fail", e);
         }
@@ -82,9 +82,9 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         try {
             userService.delete(id);
-            return new ResponseEntity<>(HttpStatus.OK);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);   // ลบสำเร็จ ไม่มีอะไรต้องคืน
         } catch (ResourceNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Delete User fail", e);
         }
