@@ -3,58 +3,31 @@ package com.example.springbootproject.service;
 import com.example.springbootproject.common.ResourceNotFoundException;
 import com.example.springbootproject.dto.UserDTO;
 import com.example.springbootproject.entity.UserEntity;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.PostConstruct;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Comparator;
+import com.example.springbootproject.repository.UserRepository;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Slf4j
 @Service
 public class UserService {
 
-    private static final String SEED_FILE = "data/users.json";
-
-    private final ObjectMapper objectMapper;
+    private final UserRepository userRepository;
     private final ModelMapper modelMapper;
 
-    private final Map<Long, UserEntity> store = new ConcurrentHashMap<>();
-
-    private final AtomicLong sequence = new AtomicLong();
-
-    public UserService(ObjectMapper objectMapper, ModelMapper modelMapper) {
-        this.objectMapper = objectMapper;
+    public UserService(UserRepository userRepository, ModelMapper modelMapper) {
+        this.userRepository = userRepository;
         this.modelMapper = modelMapper;
     }
 
-
-    @PostConstruct
-    public void loadSeedData() {
-        try (InputStream in = new ClassPathResource(SEED_FILE).getInputStream()) {
-            List<UserEntity> users = objectMapper.readValue(in, new TypeReference<List<UserEntity>>() {});
-            users.forEach(user -> store.put(user.getId(), user));
-            sequence.set(store.keySet().stream().mapToLong(Long::longValue).max().orElse(0L));
-            log.info("Loaded {} users from {}, next id = {}", store.size(), SEED_FILE, sequence.get() + 1);
-        } catch (IOException e) {
-            log.error("Load seed data from {} fail", SEED_FILE, e);
-            throw new IllegalStateException("โหลดข้อมูลตั้งต้นจาก " + SEED_FILE + " ไม่สำเร็จ", e);
-        }
-    }
-
+    @Transactional(readOnly = true)
     public List<UserDTO> findAll(){
         try {
-            List<UserDTO> users = store.values().stream()
-                    .sorted(Comparator.comparing(UserEntity::getId))
+            List<UserDTO> users = userRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                     .map(user -> modelMapper.map(user, UserDTO.class))
                     .toList();
             log.info("UserService.findAll(): Find all user success, total = {}", users.size());
@@ -65,6 +38,7 @@ public class UserService {
         }
     }
 
+    @Transactional(readOnly = true)
     public UserDTO findUserById(long id){
         try {
             UserDTO user = modelMapper.map(requireUser(id), UserDTO.class);
@@ -79,14 +53,15 @@ public class UserService {
         }
     }
 
+    @Transactional
     public UserDTO createUser(UserDTO request){
         try {
             UserEntity user = modelMapper.map(request, UserEntity.class);
-            // id เป็นของ service เสมอ ที่ client ส่งมาโยนทิ้ง
-            user.setId(sequence.incrementAndGet());
-            store.put(user.getId(), user);
-            log.info("UserService.createUser(): Create user success, id = {}", user.getId());
-            return modelMapper.map(user, UserDTO.class);
+            // id เป็นของ sequence เสมอ ที่ client ส่งมาโยนทิ้ง
+            user.setId(null);
+            UserEntity saved = userRepository.save(user);
+            log.info("UserService.createUser(): Create user success, id = {}", saved.getId());
+            return modelMapper.map(saved, UserDTO.class);
         } catch (Exception e) {
             log.error("UserService.createUser(): Created fail, username = {}", request.getUsername(), e);
             throw new RuntimeException("Created fail", e);
@@ -94,14 +69,15 @@ public class UserService {
     }
 
     /** แทนที่ข้อมูลทั้งก้อน (PUT) — field ที่ไม่ส่งมาจะกลายเป็น null */
+    @Transactional
     public UserDTO putUser(long id, UserDTO request){
         try {
             requireUser(id);
             UserEntity user = modelMapper.map(request, UserEntity.class);
             user.setId(id);
-            store.put(id, user);
+            UserEntity saved = userRepository.save(user);
             log.info("UserService.putUser(): Put user id = {} success", id);
-            return modelMapper.map(user, UserDTO.class);
+            return modelMapper.map(saved, UserDTO.class);
         } catch (ResourceNotFoundException e) {
             log.error("UserService.putUser(): User id = {} not found", id);
             throw e;
@@ -111,11 +87,10 @@ public class UserService {
         }
     }
 
+    @Transactional
     public void delete(long id) {
         try {
-            if (store.remove(id) == null) {
-                throw new ResourceNotFoundException("ไม่พบ user id " + id);
-            }
+            userRepository.delete(requireUser(id));
             log.info("UserService.delete(): Delete user id = {} success", id);
         } catch (ResourceNotFoundException e) {
             log.error("UserService.delete(): User id = {} not found", id);
@@ -127,12 +102,7 @@ public class UserService {
     }
 
     private UserEntity requireUser(long id) {
-        UserEntity user = store.get(id);
-        if (user == null) {
-            throw new ResourceNotFoundException("ไม่พบ user id " + id);
-        }
-        return user;
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ไม่พบ user id " + id));
     }
-
-
 }

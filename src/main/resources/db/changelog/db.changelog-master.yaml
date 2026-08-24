@@ -37,4 +37,157 @@
 #                   constraints:
 #                     nullable: false
 
-databaseChangeLog: []
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-app-user
+      author: italice123
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_app_user
+                    nullable: false
+              - column:
+                  name: name
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: username
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: street
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: suite
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: city
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: zipcode
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: lat
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: lng
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: phone
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: website
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: company_name
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: company_catch_phrase
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: company_bs
+                  type: nvarchar(255)
+                  constraints:
+                    nullable: true
+
+  - changeSet:
+      id: 002-create-app-user-seq
+      author: italice123
+      changes:
+        - createSequence:
+            sequenceName: app_user_seq
+            # seed ใช้ id 1-10 ไปแล้ว user ใหม่จึงเริ่มที่ 11
+            startValue: 11
+            incrementBy: 1
+
+  - changeSet:
+      id: 003-load-app-user-seed
+      author: italice123
+      comment: migrate ข้อมูล 10 users จาก data/users.json เข้าตาราง app_user
+      changes:
+        - loadData:
+            tableName: app_user
+            file: db/changelog/data/app_user.csv
+            relativeToChangelogFile: false
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  header: id
+                  type: NUMERIC
+              - column:
+                  header: name
+                  type: STRING
+              - column:
+                  header: username
+                  type: STRING
+              - column:
+                  header: email
+                  type: STRING
+              - column:
+                  header: street
+                  type: STRING
+              - column:
+                  header: suite
+                  type: STRING
+              - column:
+                  header: city
+                  type: STRING
+              - column:
+                  header: zipcode
+                  type: STRING
+              - column:
+                  header: lat
+                  type: STRING
+              - column:
+                  header: lng
+                  type: STRING
+              - column:
+                  header: phone
+                  type: STRING
+              - column:
+                  header: website
+                  type: STRING
+              - column:
+                  header: company_name
+                  type: STRING
+              - column:
+                  header: company_catch_phrase
+                  type: STRING
+              - column:
+                  header: company_bs
+                  type: STRING
+

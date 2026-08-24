@@ -1,14 +1,12 @@
 package com.example.springbootproject;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 /**
- * ยก context ธรรมดา ไม่ต้องใช้ Docker — ตอนนี้ยังไม่มี bean ไหนต้องการ database
- * ถ้าวันหลังมีของที่ต้องต่อ DB จริง ให้ extends {@link AbstractIntegrationTest} แทน
+ * ตอนนี้ทุก bean ต่อ database จริงแล้ว จึงต้องยก context บน SQL Server ของ Testcontainers
+ * (Liquibase จะสร้าง schema + migrate ข้อมูลจาก users.json ให้เหมือน production)
  */
-@SpringBootTest
-class SpringBootProjectApplicationTests {
+class SpringBootProjectApplicationTests extends AbstractIntegrationTest {
 
     @Test
     void contextLoads() {
