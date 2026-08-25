@@ -4,6 +4,7 @@ import com.example.springbootproject.common.ResourceNotFoundException;
 import com.example.springbootproject.dto.UserDTO;
 import com.example.springbootproject.entity.UserEntity;
 import com.example.springbootproject.repository.UserRepository;
+import java.time.Instant;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -27,7 +28,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserDTO> findAll(){
         try {
-            List<UserDTO> users = userRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
+            List<UserDTO> users = userRepository.findAllByDeletedAtIsNull(Sort.by(Sort.Direction.ASC, "id")).stream()
                     .map(user -> modelMapper.map(user, UserDTO.class))
                     .toList();
             log.info("UserService.findAll(): Find all user success, total = {}", users.size());
@@ -57,7 +58,7 @@ public class UserService {
     public UserDTO createUser(UserDTO request){
         try {
             UserEntity user = modelMapper.map(request, UserEntity.class);
-            // id เป็นของ sequence เสมอ ที่ client ส่งมาโยนทิ้ง
+            // The id always comes from the sequence; discard whatever the client sent
             user.setId(null);
             UserEntity saved = userRepository.save(user);
             log.info("UserService.createUser(): Create user success, id = {}", saved.getId());
@@ -68,13 +69,15 @@ public class UserService {
         }
     }
 
-    /** แทนที่ข้อมูลทั้งก้อน (PUT) — field ที่ไม่ส่งมาจะกลายเป็น null */
+    /** Replaces the whole record (PUT) — any field not sent becomes null */
     @Transactional
     public UserDTO putUser(long id, UserDTO request){
         try {
-            requireUser(id);
+            UserEntity current = requireUser(id);
             UserEntity user = modelMapper.map(request, UserEntity.class);
             user.setId(id);
+            // The request has no such field; without carrying it over, every PUT would reset it to null
+            user.setDeletedAt(current.getDeletedAt());
             UserEntity saved = userRepository.save(user);
             log.info("UserService.putUser(): Put user id = {} success", id);
             return modelMapper.map(saved, UserDTO.class);
@@ -87,11 +90,14 @@ public class UserService {
         }
     }
 
+    /** Soft delete — only stamps the time, the row stays in the table and can be restored */
     @Transactional
     public void delete(long id) {
         try {
-            userRepository.delete(requireUser(id));
-            log.info("UserService.delete(): Delete user id = {} success", id);
+            UserEntity user = requireUser(id);
+            user.setDeletedAt(Instant.now());
+            userRepository.save(user);
+            log.info("UserService.delete(): Soft delete user id = {} success", id);
         } catch (ResourceNotFoundException e) {
             log.error("UserService.delete(): User id = {} not found", id);
             throw e;
@@ -102,7 +108,7 @@ public class UserService {
     }
 
     private UserEntity requireUser(long id) {
-        return userRepository.findById(id)
+        return userRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("ไม่พบ user id " + id));
     }
 }

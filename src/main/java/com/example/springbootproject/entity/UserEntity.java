@@ -9,16 +9,17 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * ตาราง app_user — ใช้ชื่อ app_user เพราะ user เป็น reserved word ของ SQL Server
+ * Table app_user — named app_user because "user" is a reserved word in SQL Server.
  *
- * id ไม่ได้ใช้ IDENTITY แต่ใช้ sequence app_user_seq เพราะตอน migrate ข้อมูลจาก
- * users.json ต้อง insert id 1-10 ตรง ๆ ซึ่ง IDENTITY column ทำไม่ได้ถ้าไม่เปิด
- * IDENTITY_INSERT (Liquibase สั่งไม่ได้)
+ * The id uses the app_user_seq sequence instead of IDENTITY: migrating the data from
+ * users.json inserts ids 1-10 directly, which an IDENTITY column rejects unless
+ * IDENTITY_INSERT is turned on (something Liquibase cannot issue).
  */
 @Data
 @NoArgsConstructor
@@ -51,6 +52,13 @@ public class UserEntity {
     @Embedded
     private Company company;
 
+    /**
+     * Soft delete — null means still active, a value means when the row was deleted.
+     * Every query exposed to clients must filter on deletedAt IS NULL.
+     */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -79,7 +87,7 @@ public class UserEntity {
     @AllArgsConstructor
     @Embeddable
     public static class Company {
-        // name ชนกับ UserEntity.name ต้องตั้งชื่อ column เองทั้งก้อน
+        // name collides with UserEntity.name, so every column here is named explicitly
         @Column(name = "company_name")
         private String name;
 

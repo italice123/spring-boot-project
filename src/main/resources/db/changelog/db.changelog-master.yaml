@@ -1,12 +1,13 @@
-# รวม changeset ทั้งหมดไว้ที่นี่ที่เดียว เพิ่มอันใหม่ต่อท้ายไฟล์
+# Every changeset lives in this one file. Append new ones at the end.
 #
-# กฎเดียวที่ห้ามผิด: changeset ที่ apply ลง environment ไปแล้ว ห้ามแก้เนื้อใน
-# เพราะ Liquibase เทียบ checksum แล้วจะ fail ตอน startup — ถ้าต้องเปลี่ยน
-# ให้เพิ่ม changeset ใหม่ต่อท้าย (modifyDataType, addColumn, dropColumn ฯลฯ)
+# The one rule that must never be broken: once a changeset has been applied to an
+# environment, its body must not be edited — Liquibase compares checksums and will
+# fail at startup. To change something, append a new changeset instead
+# (modifyDataType, addColumn, dropColumn, and so on).
 #
-# id ห้ามซ้ำกันในไฟล์เดียวกัน ใช้เลขเรียงไปเรื่อย ๆ
+# Ids must be unique within the file; keep numbering them in order.
 #
-# ตัวอย่าง:
+# Example:
 #
 #   - changeSet:
 #       id: 001-create-customer
@@ -31,8 +32,8 @@
 #                     unique: true
 #               - column:
 #                   name: created_at
-#                   # Hibernate map Instant -> TIMESTAMP_UTC = datetimeoffset บน SQL Server
-#                   # ใส่ datetime2 จะโดน ddl-auto: validate ตีตกตอน startup
+#                   # Hibernate maps Instant -> TIMESTAMP_UTC = datetimeoffset on SQL Server.
+#                   # Using datetime2 here makes ddl-auto: validate fail at startup.
 #                   type: datetimeoffset(6)
 #                   constraints:
 #                     nullable: false
@@ -129,14 +130,14 @@ databaseChangeLog:
       changes:
         - createSequence:
             sequenceName: app_user_seq
-            # seed ใช้ id 1-10 ไปแล้ว user ใหม่จึงเริ่มที่ 11
+            # The seed already uses ids 1-10, so new users start at 11
             startValue: 11
             incrementBy: 1
 
   - changeSet:
       id: 003-load-app-user-seed
       author: italice123
-      comment: migrate ข้อมูล 10 users จาก data/users.json เข้าตาราง app_user
+      comment: migrate the 10 users from data/users.json into the app_user table
       changes:
         - loadData:
             tableName: app_user
@@ -191,3 +192,18 @@ databaseChangeLog:
                   header: company_bs
                   type: STRING
 
+
+  - changeSet:
+      id: 004-add-app-user-deleted-at
+      author: italice123
+      comment: switch delete to soft delete — null means the row is still active
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: deleted_at
+                  # Hibernate maps Instant -> TIMESTAMP_UTC = datetimeoffset on SQL Server
+                  type: datetimeoffset(6)
+                  constraints:
+                    nullable: true
