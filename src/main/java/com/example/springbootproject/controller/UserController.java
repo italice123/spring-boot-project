@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
-@Tag(name = "User", description = "จัดการ user (เก็บใน memory)")
+@Tag(name = "User", description = "Manage users (stored in SQL Server)")
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -33,7 +33,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    @Operation(summary = "ดึง user ทั้งหมด")
+    @Operation(summary = "List all users")
     @GetMapping
     public ResponseEntity<List<UserDTO>> findAll() {
         try {
@@ -43,19 +43,19 @@ public class UserController {
         }
     }
 
-    @Operation(summary = "ดึง user ตาม id")
+    @Operation(summary = "Get a user by id")
     @GetMapping("/{id}")
     public ResponseEntity<UserDTO> findById(@PathVariable Long id) {
         try {
             return new ResponseEntity<>(userService.findUserById(id), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {
-            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
+            throw e;    // let GlobalExceptionHandler answer 404 with the reason
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Cannot get user by id", e);
         }
     }
 
-    @Operation(summary = "เพิ่ม user ใหม่")
+    @Operation(summary = "Create a new user")
     @PostMapping
     public ResponseEntity<UserDTO> create(@Valid @RequestBody UserDTO request) {
         try {
@@ -65,26 +65,26 @@ public class UserController {
         }
     }
 
-    @Operation(summary = "แก้ไข user ทั้งก้อน")
+    @Operation(summary = "Replace an entire user")
     @PutMapping("/{id}")
     public ResponseEntity<UserDTO> update(@PathVariable Long id, @Valid @RequestBody UserDTO request) {
         try {
             return new ResponseEntity<>(userService.putUser(id, request), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {
-            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
+            throw e;    // let GlobalExceptionHandler answer 404 with the reason
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Put User fail", e);
         }
     }
 
-    @Operation(summary = "ลบ user")
+    @Operation(summary = "Delete a user")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         try {
             userService.delete(id);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);   // ลบสำเร็จ ไม่มีอะไรต้องคืน
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);   // deleted, nothing to return
         } catch (ResourceNotFoundException e) {
-            throw e;    // ปล่อยให้ GlobalExceptionHandler ตอบ 404 พร้อมเหตุผล
+            throw e;    // let GlobalExceptionHandler answer 404 with the reason
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Delete User fail", e);
         }

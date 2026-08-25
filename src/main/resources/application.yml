@@ -18,8 +18,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
-        # String -> nvarchar แทน varchar ให้ตรงกับ column ที่ Liquibase สร้าง
-        # (และรองรับภาษาไทยด้วย) ไม่งั้น ddl-auto: validate จะตีตกตอน startup
+        # Map String -> nvarchar instead of varchar so it matches the columns
+        # Liquibase creates (and supports Thai text). Without this,
+        # ddl-auto: validate rejects the schema at startup.
         use_nationalized_character_data: true
         jdbc:
           time_zone: UTC

@@ -3,8 +3,9 @@ package com.example.springbootproject;
 import org.junit.jupiter.api.Test;
 
 /**
- * ตอนนี้ทุก bean ต่อ database จริงแล้ว จึงต้องยก context บน SQL Server ของ Testcontainers
- * (Liquibase จะสร้าง schema + migrate ข้อมูลจาก users.json ให้เหมือน production)
+ * Every bean now talks to a real database, so the context has to boot against the
+ * SQL Server started by Testcontainers (Liquibase creates the schema and migrates
+ * the users.json data exactly as it does in production).
  */
 class SpringBootProjectApplicationTests extends AbstractIntegrationTest {
 
