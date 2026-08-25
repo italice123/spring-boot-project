@@ -16,14 +16,14 @@ public class UserDTO {
 
     private Long id;
 
-    @NotBlank(message = "name ห้ามว่าง")
+    @NotBlank(message = "name must not be blank")
     private String name;
 
-    @NotBlank(message = "username ห้ามว่าง")
+    @NotBlank(message = "username must not be blank")
     private String username;
 
-    @NotBlank(message = "email ห้ามว่าง")
-    @Email(message = "รูปแบบ email ไม่ถูกต้อง")
+    @NotBlank(message = "email must not be blank")
+    @Email(message = "email format is invalid")
     private String email;
 
     @Valid

@@ -109,6 +109,6 @@ public class UserService {
 
     private UserEntity requireUser(long id) {
         return userRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ไม่พบ user id " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("User id " + id + " not found"));
     }
 }
