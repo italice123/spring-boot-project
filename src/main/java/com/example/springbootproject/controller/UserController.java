@@ -1,7 +1,8 @@
 package com.example.springbootproject.controller;
 
 import com.example.springbootproject.common.ResourceNotFoundException;
-import com.example.springbootproject.dto.UserDTO;
+import com.example.springbootproject.dto.UserRequest;
+import com.example.springbootproject.dto.UserResponse;
 import com.example.springbootproject.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,7 +36,7 @@ public class UserController {
 
     @Operation(summary = "List all users")
     @GetMapping
-    public ResponseEntity<List<UserDTO>> findAll() {
+    public ResponseEntity<List<UserResponse>> findAll() {
         try {
             return new ResponseEntity<>(userService.findAll(), HttpStatus.OK);
         } catch (Exception e) {
@@ -45,7 +46,7 @@ public class UserController {
 
     @Operation(summary = "Get a user by id")
     @GetMapping("/{id}")
-    public ResponseEntity<UserDTO> findById(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> findById(@PathVariable Long id) {
         try {
             return new ResponseEntity<>(userService.findUserById(id), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {
@@ -57,7 +58,7 @@ public class UserController {
 
     @Operation(summary = "Create a new user")
     @PostMapping
-    public ResponseEntity<UserDTO> create(@Valid @RequestBody UserDTO request) {
+    public ResponseEntity<UserResponse> create(@Valid @RequestBody UserRequest request) {
         try {
             return new ResponseEntity<>(userService.createUser(request), HttpStatus.CREATED);
         } catch (Exception e) {
@@ -67,7 +68,7 @@ public class UserController {
 
     @Operation(summary = "Replace an entire user")
     @PutMapping("/{id}")
-    public ResponseEntity<UserDTO> update(@PathVariable Long id, @Valid @RequestBody UserDTO request) {
+    public ResponseEntity<UserResponse> update(@PathVariable Long id, @Valid @RequestBody UserRequest request) {
         try {
             return new ResponseEntity<>(userService.putUser(id, request), HttpStatus.OK);
         } catch (ResourceNotFoundException e) {

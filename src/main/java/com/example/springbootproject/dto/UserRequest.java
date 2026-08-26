@@ -8,13 +8,21 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * What POST and PUT accept.
+ *
+ * There is deliberately no id: on POST the sequence hands it out, and on PUT the URL
+ * already says which record is being replaced. Leaving it out means a body can never
+ * contradict the path, so no runtime check has to defend against it.
+ *
+ * Every validation rule lives here rather than in UserResponse — there is nothing to
+ * validate about data we are the ones sending.
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserDTO {
-
-    private Long id;
+public class UserRequest {
 
     @NotBlank(message = "name must not be blank")
     private String name;
@@ -34,36 +42,4 @@ public class UserDTO {
 
     @Valid
     private CompanyDTO company;
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AddressDTO {
-        private String street;
-        private String suite;
-        private String city;
-        private String zipcode;
-        @Valid
-        private GeoDTO geo;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class GeoDTO {
-        private String lat;
-        private String lng;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class CompanyDTO {
-        private String name;
-        private String catchPhrase;
-        private String bs;
-    }
 }

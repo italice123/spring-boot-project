@@ -1,9 +1,12 @@
 package com.example.springbootproject.service;
 
 import com.example.springbootproject.common.ResourceNotFoundException;
-import com.example.springbootproject.dto.UserDTO;
+import com.example.springbootproject.dto.UserRequest;
+import com.example.springbootproject.dto.UserResponse;
 import com.example.springbootproject.entity.UserEntity;
 import com.example.springbootproject.repository.UserRepository;
+
+import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -26,10 +29,10 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserDTO> findAll(){
+    public List<UserResponse> findAll(){
         try {
-            List<UserDTO> users = userRepository.findAllByDeletedAtIsNull(Sort.by(Sort.Direction.ASC, "id")).stream()
-                    .map(user -> modelMapper.map(user, UserDTO.class))
+            List<UserResponse> users = userRepository.findAllByDeletedAtIsNull(Sort.by(Sort.Direction.ASC, "id")).stream()
+                    .map(user -> modelMapper.map(user, UserResponse.class))
                     .toList();
             log.info("UserService.findAll(): Find all user success, total = {}", users.size());
             return users;
@@ -40,9 +43,9 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserDTO findUserById(long id){
+    public UserResponse findUserById(long id){
         try {
-            UserDTO user = modelMapper.map(requireUser(id), UserDTO.class);
+            UserResponse user = modelMapper.map(requireUser(id), UserResponse.class);
             log.info("UserService.findUserById(): Find user by id = {} success", id);
             return user;
         } catch (ResourceNotFoundException e) {
@@ -55,14 +58,12 @@ public class UserService {
     }
 
     @Transactional
-    public UserDTO createUser(UserDTO request){
+    public UserResponse createUser(UserRequest request){
         try {
             UserEntity user = modelMapper.map(request, UserEntity.class);
-            // The id always comes from the sequence; discard whatever the client sent
-            user.setId(null);
             UserEntity saved = userRepository.save(user);
             log.info("UserService.createUser(): Create user success, id = {}", saved.getId());
-            return modelMapper.map(saved, UserDTO.class);
+            return modelMapper.map(saved, UserResponse.class);
         } catch (Exception e) {
             log.error("UserService.createUser(): Created fail, username = {}", request.getUsername(), e);
             throw new RuntimeException("Created fail", e);
@@ -71,16 +72,16 @@ public class UserService {
 
     /** Replaces the whole record (PUT) — any field not sent becomes null */
     @Transactional
-    public UserDTO putUser(long id, UserDTO request){
+    public UserResponse putUser(long id, UserRequest request){
         try {
             UserEntity current = requireUser(id);
-            UserEntity user = modelMapper.map(request, UserEntity.class);
-            user.setId(id);
-            // The request has no such field; without carrying it over, every PUT would reset it to null
-            user.setDeletedAt(current.getDeletedAt());
-            UserEntity saved = userRepository.save(user);
+            // Maps onto the row that was just loaded instead of building a new entity:
+            // the id comes along with it, and deletedAt — which UserRequest has no way of
+            // carrying — keeps whatever the row already held.
+            modelMapper.map(request, current);
+            UserEntity saved = userRepository.save(current);
             log.info("UserService.putUser(): Put user id = {} success", id);
-            return modelMapper.map(saved, UserDTO.class);
+            return modelMapper.map(saved, UserResponse.class);
         } catch (ResourceNotFoundException e) {
             log.error("UserService.putUser(): User id = {} not found", id);
             throw e;

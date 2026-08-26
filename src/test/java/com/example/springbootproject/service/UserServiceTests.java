@@ -7,12 +7,14 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willDoNothing;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import com.example.springbootproject.common.ResourceNotFoundException;
-import com.example.springbootproject.dto.UserDTO;
+import com.example.springbootproject.dto.UserRequest;
+import com.example.springbootproject.dto.UserResponse;
 import com.example.springbootproject.entity.UserEntity;
 import com.example.springbootproject.repository.UserRepository;
 import java.util.List;
@@ -73,21 +75,21 @@ class UserServiceTests {
     class FindAll {
 
         @Test
-        @DisplayName("returns the mapped DTO list when active users exist")
-        void should_returnMappedUserDtoList_whenActiveUsersExist() {
+        @DisplayName("returns the mapped response list when active users exist")
+        void should_returnMappedUserResponseList_whenActiveUsersExist() {
             // given
             UserEntity firstEntity = userEntity(1L, "Leanne Graham");
             UserEntity secondEntity = userEntity(2L, "Ervin Howell");
-            UserDTO firstDto = userDto(1L, "Leanne Graham");
-            UserDTO secondDto = userDto(2L, "Ervin Howell");
+            UserResponse firstDto = userResponse(1L, "Leanne Graham");
+            UserResponse secondDto = userResponse(2L, "Ervin Howell");
 
             given(userRepository.findAllByDeletedAtIsNull(any(Sort.class)))
                     .willReturn(List.of(firstEntity, secondEntity));
-            given(modelMapper.map(firstEntity, UserDTO.class)).willReturn(firstDto);
-            given(modelMapper.map(secondEntity, UserDTO.class)).willReturn(secondDto);
+            given(modelMapper.map(firstEntity, UserResponse.class)).willReturn(firstDto);
+            given(modelMapper.map(secondEntity, UserResponse.class)).willReturn(secondDto);
 
             // when
-            List<UserDTO> result = userService.findAll();
+            List<UserResponse> result = userService.findAll();
 
             // then
             assertThat(result).containsExactly(firstDto, secondDto);
@@ -97,7 +99,7 @@ class UserServiceTests {
             then(userRepository).should().findAllByDeletedAtIsNull(sortCaptor.capture());
             assertThat(sortCaptor.getValue()).isEqualTo(Sort.by(Sort.Direction.ASC, "id"));
 
-            then(modelMapper).should(times(2)).map(any(UserEntity.class), eq(UserDTO.class));
+            then(modelMapper).should(times(2)).map(any(UserEntity.class), eq(UserResponse.class));
         }
 
         @Test
@@ -107,7 +109,7 @@ class UserServiceTests {
             given(userRepository.findAllByDeletedAtIsNull(any(Sort.class))).willReturn(List.of());
 
             // when
-            List<UserDTO> result = userService.findAll();
+            List<UserResponse> result = userService.findAll();
 
             // then — an empty collection is a valid result, not an error
             assertThat(result).isEmpty();
@@ -140,7 +142,7 @@ class UserServiceTests {
             // given
             UserEntity entity = userEntity(1L, "Leanne Graham");
             given(userRepository.findAllByDeletedAtIsNull(any(Sort.class))).willReturn(List.of(entity));
-            given(modelMapper.map(entity, UserDTO.class)).willThrow(mappingFailure());
+            given(modelMapper.map(entity, UserResponse.class)).willThrow(mappingFailure());
 
             // when / then — same exception and message as the case above, so the cause is
             // the only thing that tells the two failures apart
@@ -159,17 +161,17 @@ class UserServiceTests {
     class FindUserById {
 
         @Test
-        @DisplayName("returns the mapped DTO when the user exists")
-        void should_returnUserDto_whenUserExists() {
+        @DisplayName("returns the mapped response when the user exists")
+        void should_returnUserResponse_whenUserExists() {
             // given
             UserEntity entity = userEntity(1L, "Leanne Graham");
-            UserDTO expectedDto = userDto(1L, "Leanne Graham");
+            UserResponse expectedDto = userResponse(1L, "Leanne Graham");
 
             given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(entity));
-            given(modelMapper.map(entity, UserDTO.class)).willReturn(expectedDto);
+            given(modelMapper.map(entity, UserResponse.class)).willReturn(expectedDto);
 
             // when
-            UserDTO result = userService.findUserById(1L);
+            UserResponse result = userService.findUserById(1L);
 
             // then
             assertThat(result).isEqualTo(expectedDto);
@@ -219,7 +221,7 @@ class UserServiceTests {
             // given
             UserEntity entity = userEntity(1L, "Leanne Graham");
             given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(entity));
-            given(modelMapper.map(entity, UserDTO.class)).willThrow(mappingFailure());
+            given(modelMapper.map(entity, UserResponse.class)).willThrow(mappingFailure());
 
             // when / then
             assertThatThrownBy(() -> userService.findUserById(1L))
@@ -234,22 +236,22 @@ class UserServiceTests {
     class CreateUser {
 
         @Test
-        @DisplayName("returns the DTO built from the saved entity when the request is valid")
-        void should_returnCreatedUserDto_whenRequestIsValid() {
+        @DisplayName("returns the response built from the saved entity when the request is valid")
+        void should_returnCreatedUserResponse_whenRequestIsValid() {
             // given
-            UserDTO request = userDto(null, "Leanne Graham");
+            UserRequest request = userRequest("Leanne Graham");
             UserEntity entity = userEntity(null, "Leanne Graham");
             UserEntity savedEntity = userEntity(11L, "Leanne Graham");
-            UserDTO expectedDto = userDto(11L, "Leanne Graham");
+            UserResponse expectedDto = userResponse(11L, "Leanne Graham");
 
             // Both directions are stubbed with explicit arguments, never any(), so a
             // failure in one direction can never be mistaken for the other.
             given(modelMapper.map(request, UserEntity.class)).willReturn(entity);
             given(userRepository.save(entity)).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willReturn(expectedDto);
+            given(modelMapper.map(savedEntity, UserResponse.class)).willReturn(expectedDto);
 
             // when
-            UserDTO result = userService.createUser(request);
+            UserResponse result = userService.createUser(request);
 
             // then — the returned DTO has to come from the saved entity, since the id only
             // exists after the sequence assigned it during save
@@ -260,31 +262,10 @@ class UserServiceTests {
         }
 
         @Test
-        @DisplayName("clears the id sent by the client before saving")
-        void should_saveEntityWithNullId_whenClientSendsId() {
-            // given — a client that sends an id along with the payload
-            UserDTO request = userDto(999L, "Leanne Graham");
-            UserEntity mappedEntity = userEntity(999L, "Leanne Graham");
-            UserEntity savedEntity = userEntity(11L, "Leanne Graham");
-
-            given(modelMapper.map(request, UserEntity.class)).willReturn(mappedEntity);
-            given(userRepository.save(any(UserEntity.class))).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willReturn(userDto(11L, "Leanne Graham"));
-
-            // when
-            userService.createUser(request);
-
-            // then — leaving the id in place would turn save() into a merge, silently
-            // overwriting whichever user already owns id 999
-            then(userRepository).should().save(entityCaptor.capture());
-            assertThat(entityCaptor.getValue().getId()).isNull();
-        }
-
-        @Test
         @DisplayName("wraps the failure in a RuntimeException when mapping the request fails")
         void should_throwRuntimeException_whenRequestMappingFails() {
             // given
-            UserDTO request = userDto(null, "Leanne Graham");
+            UserRequest request = userRequest("Leanne Graham");
             given(modelMapper.map(request, UserEntity.class)).willThrow(mappingFailure());
 
             // when / then
@@ -301,7 +282,7 @@ class UserServiceTests {
         @DisplayName("wraps the failure in a RuntimeException when saving fails")
         void should_throwRuntimeException_whenSaveFails() {
             // given
-            UserDTO request = userDto(null, "Leanne Graham");
+            UserRequest request = userRequest("Leanne Graham");
             UserEntity entity = userEntity(null, "Leanne Graham");
 
             given(modelMapper.map(request, UserEntity.class)).willReturn(entity);
@@ -323,13 +304,13 @@ class UserServiceTests {
         @DisplayName("wraps the failure in a RuntimeException when mapping the response fails")
         void should_throwRuntimeException_whenResponseMappingFails() {
             // given
-            UserDTO request = userDto(null, "Leanne Graham");
+            UserRequest request = userRequest("Leanne Graham");
             UserEntity entity = userEntity(null, "Leanne Graham");
             UserEntity savedEntity = userEntity(11L, "Leanne Graham");
 
             given(modelMapper.map(request, UserEntity.class)).willReturn(entity);
             given(userRepository.save(entity)).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willThrow(mappingFailure());
+            given(modelMapper.map(savedEntity, UserResponse.class)).willThrow(mappingFailure());
 
             // when / then
             assertThatThrownBy(() -> userService.createUser(request))
@@ -350,48 +331,32 @@ class UserServiceTests {
     class PutUser {
 
         @Test
-        @DisplayName("returns the DTO built from the saved entity when the user exists")
-        void should_returnUpdatedUserDto_whenUserExists() {
+        @DisplayName("returns the response built from the saved entity when the user exists")
+        void should_returnUpdatedUserResponse_whenUserExists() {
             // given
-            UserDTO request = userDto(null, "Updated Name");
+            UserRequest request = userRequest("Updated Name");
             UserEntity current = userEntity(1L, "Leanne Graham");
-            UserEntity mappedEntity = userEntity(null, "Updated Name");
             UserEntity savedEntity = userEntity(1L, "Updated Name");
-            UserDTO expectedDto = userDto(1L, "Updated Name");
+            UserResponse expectedResponse = userResponse(1L, "Updated Name");
 
             given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(current));
-            given(modelMapper.map(request, UserEntity.class)).willReturn(mappedEntity);
-            given(userRepository.save(any(UserEntity.class))).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willReturn(expectedDto);
+            willDoNothing().given(modelMapper).map(request, current);
+            given(userRepository.save(current)).willReturn(savedEntity);
+            given(modelMapper.map(savedEntity, UserResponse.class)).willReturn(expectedResponse);
 
             // when
-            UserDTO result = userService.putUser(1L, request);
+            UserResponse result = userService.putUser(1L, request);
 
             // then
-            assertThat(result).isEqualTo(expectedDto);
-        }
+            assertThat(result).isEqualTo(expectedResponse);
 
-        @Test
-        @DisplayName("saves with the id from the path when the request body carries a different id")
-        void should_saveEntityWithPathId_whenRequestIdDiffers() {
-            // given — PUT /api/users/1 with {"id": 999} in the body
-            UserDTO request = userDto(999L, "Updated Name");
-            UserEntity current = userEntity(1L, "Leanne Graham");
-            UserEntity mappedEntity = userEntity(999L, "Updated Name");
-            UserEntity savedEntity = userEntity(1L, "Updated Name");
-
-            given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(current));
-            given(modelMapper.map(request, UserEntity.class)).willReturn(mappedEntity);
-            given(userRepository.save(any(UserEntity.class))).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willReturn(userDto(1L, "Updated Name"));
-
-            // when
-            userService.putUser(1L, request);
-
-            // then — the URL identifies the resource, so the body must never be able to
-            // redirect the write onto another row
+            // The request is written onto the row that was loaded, not onto a fresh
+            // entity: that is what carries the id, and with it the fields UserRequest
+            // cannot express. Mapping into a new object would save an entity with a
+            // null id, which save() turns into an insert.
+            then(modelMapper).should().map(request, current);
             then(userRepository).should().save(entityCaptor.capture());
-            assertThat(entityCaptor.getValue().getId()).isEqualTo(1L);
+            assertThat(entityCaptor.getValue()).isSameAs(current);
         }
 
         @Test
@@ -401,7 +366,7 @@ class UserServiceTests {
             given(userRepository.findByIdAndDeletedAtIsNull(MISSING_ID)).willReturn(Optional.empty());
 
             // when / then
-            assertThatThrownBy(() -> userService.putUser(MISSING_ID, userDto(null, "Updated Name")))
+            assertThatThrownBy(() -> userService.putUser(MISSING_ID, userRequest("Updated Name")))
                     .isExactlyInstanceOf(ResourceNotFoundException.class)
                     .hasMessage("User id " + MISSING_ID + " not found")
                     .hasNoCause();
@@ -415,10 +380,11 @@ class UserServiceTests {
         @DisplayName("wraps the failure in a RuntimeException when mapping the request fails")
         void should_throwRuntimeException_whenRequestMappingFails() {
             // given
-            UserDTO request = userDto(null, "Updated Name");
-            given(userRepository.findByIdAndDeletedAtIsNull(1L))
-                    .willReturn(Optional.of(userEntity(1L, "Leanne Graham")));
-            given(modelMapper.map(request, UserEntity.class)).willThrow(mappingFailure());
+            UserRequest request = userRequest("Updated Name");
+            UserEntity current = userEntity(1L, "Leanne Graham");
+
+            given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(current));
+            willThrow(mappingFailure()).given(modelMapper).map(request, current);
 
             // when / then
             assertThatThrownBy(() -> userService.putUser(1L, request))
@@ -426,6 +392,8 @@ class UserServiceTests {
                     .hasMessage("Put User fail")
                     .hasCauseInstanceOf(MappingException.class);
 
+            // The mapping writes straight onto the loaded row, so a half-applied request
+            // must never reach the database
             then(userRepository).should(never()).save(any(UserEntity.class));
         }
 
@@ -433,14 +401,13 @@ class UserServiceTests {
         @DisplayName("wraps the failure in a RuntimeException when saving fails")
         void should_throwRuntimeException_whenSaveFails() {
             // given
-            UserDTO request = userDto(null, "Updated Name");
-            UserEntity mappedEntity = userEntity(null, "Updated Name");
+            UserRequest request = userRequest("Updated Name");
+            UserEntity current = userEntity(1L, "Leanne Graham");
 
-            given(userRepository.findByIdAndDeletedAtIsNull(1L))
-                    .willReturn(Optional.of(userEntity(1L, "Leanne Graham")));
-            given(modelMapper.map(request, UserEntity.class)).willReturn(mappedEntity);
+            given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(current));
+            willDoNothing().given(modelMapper).map(request, current);
             willThrow(new DataIntegrityViolationException("duplicate username"))
-                    .given(userRepository).save(any(UserEntity.class));
+                    .given(userRepository).save(current);
 
             // when / then
             assertThatThrownBy(() -> userService.putUser(1L, request))
@@ -448,7 +415,8 @@ class UserServiceTests {
                     .hasMessage("Put User fail")
                     .hasCauseInstanceOf(DataIntegrityViolationException.class);
 
-            then(modelMapper).should().map(request, UserEntity.class);
+            // Only the inbound mapping ran; the outbound one was never reached
+            then(modelMapper).should().map(request, current);
             then(modelMapper).shouldHaveNoMoreInteractions();
         }
 
@@ -456,15 +424,14 @@ class UserServiceTests {
         @DisplayName("wraps the failure in a RuntimeException when mapping the response fails")
         void should_throwRuntimeException_whenResponseMappingFails() {
             // given
-            UserDTO request = userDto(null, "Updated Name");
-            UserEntity mappedEntity = userEntity(null, "Updated Name");
+            UserRequest request = userRequest("Updated Name");
+            UserEntity current = userEntity(1L, "Leanne Graham");
             UserEntity savedEntity = userEntity(1L, "Updated Name");
 
-            given(userRepository.findByIdAndDeletedAtIsNull(1L))
-                    .willReturn(Optional.of(userEntity(1L, "Leanne Graham")));
-            given(modelMapper.map(request, UserEntity.class)).willReturn(mappedEntity);
-            given(userRepository.save(any(UserEntity.class))).willReturn(savedEntity);
-            given(modelMapper.map(savedEntity, UserDTO.class)).willThrow(mappingFailure());
+            given(userRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(current));
+            willDoNothing().given(modelMapper).map(request, current);
+            given(userRepository.save(current)).willReturn(savedEntity);
+            given(modelMapper.map(savedEntity, UserResponse.class)).willThrow(mappingFailure());
 
             // when / then
             assertThatThrownBy(() -> userService.putUser(1L, request))
@@ -557,7 +524,11 @@ class UserServiceTests {
         return entity;
     }
 
-    private UserDTO userDto(Long id, String name) {
-        return UserDTO.builder().id(id).name(name).build();
+    private UserRequest userRequest(String name) {
+        return UserRequest.builder().name(name).build();
+    }
+
+    private UserResponse userResponse(Long id, String name) {
+        return UserResponse.builder().id(id).name(name).build();
     }
 }
