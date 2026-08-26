@@ -32,29 +32,30 @@ services:
   kafka:
     image: apache/kafka:3.9.1
     environment:
-      # KRaft: broker กับ controller อยู่ใน process เดียว ไม่ต้องมี ZooKeeper
+      # KRaft: broker and controller run in one process, so there is no ZooKeeper
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       #
-      # มี 2 listener เพราะชื่อ host ที่ client ใช้ต่างกันตามที่มันรันอยู่:
-      #   HOST     -> localhost:9092  สำหรับแอปที่รันบนเครื่อง (IDE, mvnw, CLI)
-      #   INTERNAL -> kafka:19092     สำหรับ container ด้วยกันเองใน network เดียว
-      # Kafka จะตอบ client ว่า "ติดต่อฉันที่ address นี้" ตาม advertised listener
-      # ถ้าตั้งผิด client จะ connect ครั้งแรกติด แล้วพังตอนส่งจริง
+      # Two listeners, because the host name a client has to use depends on where it runs:
+      #   HOST     -> localhost:9092  for apps on the machine (IDE, mvnw, CLI)
+      #   INTERNAL -> kafka:19092     for other containers on the same network
+      # Kafka answers every client with "reach me at this address", taken from the
+      # advertised listener. Get it wrong and the first connect succeeds while the
+      # first send fails.
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,HOST:PLAINTEXT,INTERNAL:PLAINTEXT"
       KAFKA_LISTENERS: "HOST://0.0.0.0:9092,INTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093"
       KAFKA_ADVERTISED_LISTENERS: "HOST://localhost:9092,INTERNAL://kafka:19092"
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       #
-      # ค่า default ของ Kafka ตั้งมาสำหรับ cluster หลายเครื่อง เครื่องเดียวต้องลดเป็น 1
+      # Kafka's defaults assume a multi-node cluster; a single node has to come down to 1
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      # ปกติ Kafka รอ 3 วิเผื่อ consumer อื่นเข้ากลุ่ม — ตอน dev ไม่ต้องรอ
+      # Kafka normally waits 3s for other consumers to join the group — pointless in dev
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # topic ที่ถูกสร้างอัตโนมัติจะได้ 3 partition จะได้เห็นการกระจาย key
+      # Auto-created topics get 3 partitions, so key-to-partition routing is visible
       KAFKA_NUM_PARTITIONS: 3
     ports:
       - "9092:9092"
