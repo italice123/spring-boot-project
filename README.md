@@ -61,6 +61,30 @@ Liquibase compares checksums and fails at startup.
 Connection settings are overridden through env vars: `DB_URL`, `DB_USERNAME`,
 `DB_PASSWORD`, `SERVER_PORT`.
 
+## Rate limit
+
+`POST` and `PUT` are capped at 100 requests per 60 seconds per caller; reads are not
+limited. The quota is counted against the `X-API-Key` header, falling back to the caller
+address when no key is sent, and the buckets live in Redis so every instance of the app
+shares one budget.
+
+Callers that run out wait the whole minute and then get the full quota back at once,
+rather than a token trickling in every 600ms.
+
+| Header | On |
+| --- | --- |
+| `X-RateLimit-Limit` | every counted request |
+| `X-RateLimit-Remaining` | every counted request |
+| `Retry-After` | 429 responses, in seconds |
+
+Rejections answer `429` with a `application/problem+json` body. If Redis is unreachable
+the filter gives up after `app.rate-limit.redis-timeout` and lets the request through —
+our infrastructure being down is not the caller's problem.
+
+Everything is configured under `app.rate-limit` in `application.yml`; setting
+`RATE_LIMIT_ENABLED=false` removes the filter and the Redis client entirely, which is how
+the app runs on a machine with no Redis.
+
 ## Test
 
 ```bash

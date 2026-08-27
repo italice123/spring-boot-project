@@ -31,6 +31,18 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
+app:
+  rate-limit:
+    # Only POST and PUT are limited; reads are left alone
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    capacity: 100
+    # Refilled in one go rather than trickling back: a caller that runs out waits the
+    # whole period and then has the full quota again
+    period: 60s
+    header-name: X-API-Key
+    redis-url: redis://${REDIS_HOST:localhost}:${REDIS_PORT:6379}
+    redis-timeout: 1s
+
 server:
   port: ${SERVER_PORT:8080}
   error:
