@@ -4,6 +4,13 @@ Spring Boot 3.5 (Java 21) starter — Web + Validation, JPA (SQL Server), Liquib
 
 ## Getting started
 
+Copy the environment file first — `.env` is git-ignored, and compose refuses to start
+without it rather than falling back to a password that is public in this repository:
+
+```bash
+cp .env.example .env
+```
+
 ```bash
 docker compose up -d mssql
 ```
@@ -24,8 +31,22 @@ Run the whole stack in Docker — this one also brings up Kafka and Redis, which
 app service waits on:
 
 ```bash
-docker compose --profile full up --build
+docker compose --profile full up -d --build
 ```
+
+Every service reports a health status, the app included, so `docker compose ps` tells
+you whether it is merely running or actually serving. All four restart on their own
+unless they were stopped on purpose.
+
+The app image is built by the multi-stage `Dockerfile`: a JDK compiles it, a JRE runs
+it as a non-root user. Dependencies are resolved in their own layer, so editing `src/`
+rebuilds in seconds.
+
+Deployments pass `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (and optionally `REDIS_HOST`,
+`REDIS_PORT`, `SERVER_PORT`) as environment variables. `application.yml` deliberately
+has no fallback for the credentials, so a missing one stops the app at startup instead
+of trying a known password. The throwaway values for the local containers live in the
+`local` profile.
 
 ## Layout
 

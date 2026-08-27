@@ -1,6 +1,10 @@
 # Local dev DB:      docker compose up -d mssql
 # Whole stack:       docker compose --profile full up --build
 #
+# Values come from .env, which is not in git — copy .env.example to .env before the
+# first run. Every variable below is written ${VAR:?...}, so a missing one stops
+# compose with a readable message instead of starting a container with a blank password.
+#
 # The `app` service sits behind the `full` profile, so plain `up` starts only the
 # database — which is what you want while running the app from your IDE.
 
@@ -10,7 +14,7 @@ services:
     platform: linux/amd64 # SQL Server has no arm64 image; emulated on Apple Silicon
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "Str0ng!Passw0rd"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       MSSQL_PID: Developer
     ports:
       - "1433:1433"
@@ -28,6 +32,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 40s
+    restart: unless-stopped
 
   kafka:
     image: apache/kafka:3.9.1
@@ -67,6 +72,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 20s
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -81,6 +87,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+    restart: unless-stopped
 
   app:
     profiles: ["full"]
@@ -89,8 +96,8 @@ services:
       - "8080:8080"
     environment:
       DB_URL: "jdbc:sqlserver://mssql:1433;databaseName=appdb;encrypt=true;trustServerCertificate=true"
-      DB_USERNAME: sa
-      DB_PASSWORD: "Str0ng!Passw0rd"
+      DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       KAFKA_BOOTSTRAP_SERVERS: "kafka:19092"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
@@ -101,6 +108,19 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      # wget comes from busybox, so the runtime image stays free of curl. Matching on
+      # the body rather than the status code matters: actuator answers 200 while a
+      # component is still starting, and only the body says whether it is really UP.
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
 
 volumes:
   mssql-data:

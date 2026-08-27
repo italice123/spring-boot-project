@@ -4,8 +4,11 @@ spring:
 
   datasource:
     url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=appdb;encrypt=true;trustServerCertificate=true}
-    username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:Str0ng!Passw0rd}
+    # No fallback on purpose: a deployment that forgets to pass these should stop at
+    # startup, not quietly try a password that anyone can read in this repository.
+    # The `local` profile supplies the throwaway values used against the dev container.
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
     hikari:
       maximum-pool-size: 10

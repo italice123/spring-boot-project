@@ -1,4 +1,10 @@
 spring:
+  # Credentials for the SQL Server container from compose.yaml, which listens on
+  # localhost only. Not secret, and not used by anything that is deployed.
+  datasource:
+    username: sa
+    password: Str0ng!Passw0rd
+
   jpa:
     show-sql: true
 
